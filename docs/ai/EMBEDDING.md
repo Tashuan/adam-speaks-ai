@@ -43,7 +43,7 @@ The owner enables and configures it in the Adam Admin Console → Chat Widget pa
 Chat requirements:
 
 - The avatar must be **claimed** with an **active subscription**. Unclaimed/provisional preview installations render the avatar only — no chat UI.
-- The owner must configure their own AI provider key (BYOK) in Admin → AI → Providers. No platform fallback is used; without a key the widget shows a polite "chat isn't configured" message.
+- The owner must configure their own AI provider key (BYOK) in Admin → API Keys. No platform fallback is used; without a key the embed renders the avatar only — no chat UI appears to visitors.
 - Visitor messages go through `POST /v1/runtime-sessions/{sessionId}/chat` authorized by the short-lived runtime token. Replies are generated server-side and spoken through the same session speech path.
 - The chat scenario (system prompt, provider, model) never leaves the server; session responses carry only presentation fields.
 

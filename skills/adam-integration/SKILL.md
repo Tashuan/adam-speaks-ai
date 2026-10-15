@@ -119,7 +119,7 @@ The private `claimUrl` is not part of the snippet. Show it only in the trusted a
 
 ### Chat widget
 
-The same snippet renders the chat widget when the avatar's owner has enabled it in Admin Console → Chat Widget — a floating launcher bubble or inline chat bar around the same avatar iframe. Add `data-widget-mode="floating"` or `"inline"` to force the presentation for one page. Chat requires a claimed avatar with an active subscription and an owner-configured BYOK provider key (Admin → AI → Providers); provisional/preview avatars render the avatar only. There is no `configure_widget` MCP tool — scenario setup is an owner action. Widget sessions give the owner the full transcript plus live monitoring/operator takeover in Connect, which plain embeds (integrator-owned LLM loop) cannot offer.
+The same snippet renders the chat widget when the avatar's owner has enabled it in Admin Console → Chat Widget — a floating launcher bubble or inline chat bar around the same avatar iframe. Add `data-widget-mode="floating"` or `"inline"` to force the presentation for one page. Chat requires a claimed avatar with an active subscription and an owner-configured BYOK provider key (Admin → API Keys); provisional/preview avatars and missing keys render the avatar only — no chat UI. There is no `configure_widget` MCP tool — scenario setup is an owner action. Widget sessions give the owner the full transcript plus live monitoring/operator takeover in Connect, which plain embeds (integrator-owned LLM loop) cannot offer.
 
 ## Security rules
 
