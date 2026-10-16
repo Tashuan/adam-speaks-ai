@@ -85,7 +85,7 @@ All fields are optional; send any subset. Unknown fields are dropped server-side
 | `backgroundUrl` | http(s) URL string, `""` clears | Image or video backdrop. |
 | `backgroundAudioUrl` | http(s) URL string, `""` clears | Looping ambience track. |
 | `backgroundAudioVolume` | number 0–1 | |
-| `lights` | object | Per-light keys: `keyLight`, `fillLight`, `rimLight`, `ambientLight`, `environment`. Each accepts `color` (string), `intensity` (0–100), `position` `{x,y,z}`; `keyLight` also accepts `castShadow` (bool), `shadowMapSize` (64–8192), `bias`, `normalBias` (−1–1). |
+| `lights` | object | Per-light keys: `keyLight`, `fillLight`, `rimLight`, `ambientLight`, `environment`. Each accepts `color` (string), `intensity` (0–100), `position` `{x,y,z}`; `keyLight` also accepts `castShadow` (bool), `shadowMapSize` (64–8192), `bias`, `normalBias` (−1–1). `sceneLights` is an array of partial light specs — `[{ "id" \| "name" \| "role", "type"?, "color"?, "intensity"?, "position"?, "enabled"? }]` — that merge onto the avatar's unified light rig by id/name/role; unknown entries create a custom light. |
 | `lookAt` | object | `enabled`, `idleEnabled`, `flipForward` (bool); `stiffness`, `headWeight`, `eyesWeight`, `neckWeight`, `spineWeight`, `waistWeight`, `hipWeight` (0–5); `neutralPitch`, `neutralYaw` (−180–180). |
 | `motionParallaxEnabled` | boolean | |
 | `motionParallaxMode` | `"auto"` \| `"mouse"` | |

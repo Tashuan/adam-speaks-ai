@@ -1022,7 +1022,8 @@ components:
         ({x,y,z,duration} | [x,y,z] | "x,y,z"), `duration`,
         `backgroundUrl`/`backgroundAudioUrl` (http(s) URL, "" clears),
         `backgroundAudioVolume` (0-1), `lights` (keyLight/fillLight/rimLight/
-        ambientLight/environment), `lookAt` (enabled, idleEnabled,
+        ambientLight/environment, plus `sceneLights`: array of partial light
+        specs merged onto the rig by id/name/role), `lookAt` (enabled, idleEnabled,
         flipForward, stiffness, headWeight, eyesWeight, neckWeight,
         spineWeight, waistWeight, hipWeight, neutralPitch, neutralYaw),
         `motionParallaxEnabled`, `motionParallaxMode` ("auto"|"mouse").
