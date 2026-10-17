@@ -45,6 +45,8 @@ The API verifies the token, checks that the avatar belongs to the authenticated 
 
 The update endpoint accepts only avatar presentation/behavior fields and `allowedOrigins`. It does not allow changing ownership, workspace identity, avatar identity, installation identity, or entitlement state from the browser.
 
+`allowedOrigins` entries that point at localhost or private-network addresses (loopback, RFC-1918, `.local`, and similar) are platform-admin only. Updates containing them are rejected with HTTP 400 for other accounts, and provisioning seeds only public origins — origins already stored on an avatar continue to work.
+
 The delete endpoint permanently removes the avatar from the account. It deletes the installation and embed keys, ends any active sessions, and clears the public showcase pointer when set — live embeds for that avatar stop working immediately. For avatars provisioned from a platform template, only the account copy is removed; the template itself remains available to other users. The response reports per-resource removal counts and any failed cleanup phases, and the operation is safe to retry.
 
 ## Agent/user handoff
