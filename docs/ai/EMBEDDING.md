@@ -38,7 +38,7 @@ Avatar owners may use Character Studio to correct imported character UV layouts.
 
 The same script snippet can render a chat widget — the avatar iframe plus a host-page chat chrome (an inline chat bar under the avatar, or a floating launcher bubble that expands into a panel). The widget is a feature of the embed, not a separate product: same `installationId`, same `ek_...` key, same origin enforcement.
 
-The owner enables and configures it in the Adam Admin Console → Chat Widget page (display mode, theme, position, welcome message, and the chat scenario — provider, model, system prompt). To force a presentation mode for one page, add `data-widget-mode="floating"` or `data-widget-mode="inline"`; when omitted, the avatar's configured mode wins.
+The owner enables it in the Adam Admin Console → Chat Widget page and configures the chat scenario there (provider, model, system prompt). Appearance — display mode, theme, position, welcome message, and colors — is set in Admin Console → UI & Styles, which includes a live preview. To force a presentation mode for one page, add `data-widget-mode="floating"` or `data-widget-mode="inline"`; when omitted, the avatar's configured mode wins.
 
 Chat requirements:
 
