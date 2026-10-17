@@ -64,7 +64,7 @@ curl https://adam-speaks.com/api/v1/avatar-templates
 
 Response: `{ "templates": [{ "templateId": "template_friendly_01", "name": "...", "description": "...", "runtimePresetId": "...", "capabilities": [...], "status": "active" }] }`
 
-Then call `POST /v1/registrations` with the exact website origin, consent, and a stable idempotency key. The origin is scheme + host + optional port with no path — e.g. `https://example.com` for a site or `http://localhost:8123` for local development. `displayName` is the site owner's name; `projectName` labels the workspace.
+Then call `POST /v1/registrations` with the exact website origin, consent, and a stable idempotency key. The origin is scheme + host + optional port with no path — e.g. `https://example.com`. Origins must be public websites; local and private-network origins are restricted to platform-admin accounts. `displayName` is the site owner's name; `projectName` labels the workspace.
 
 ```bash
 curl -X POST https://adam-speaks.com/api/v1/registrations \

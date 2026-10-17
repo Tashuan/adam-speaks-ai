@@ -916,7 +916,7 @@ components:
         installationId: { type: string }
         checks:
           type: object
-          description: Each check reports true, false, or "skipped" when it could not run (e.g. private/localhost origins cannot be fetched server-side).
+          description: Each check reports true, false, or "skipped" when it could not run (e.g. private/local origins cannot be fetched server-side).
           properties:
             installationExists: { type: [boolean, string] }
             installationOwned: { type: [boolean, string] }
