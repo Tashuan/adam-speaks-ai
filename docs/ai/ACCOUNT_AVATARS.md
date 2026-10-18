@@ -26,6 +26,7 @@ These endpoints require a Firebase ID token from the signed-in Adam user:
 ```text
 GET    /api/v1/account/avatars
 GET    /api/v1/account/avatars/{avatarId}
+GET    /api/v1/account/avatars/{avatarId}/usage
 PATCH  /api/v1/account/avatars/{avatarId}
 DELETE /api/v1/account/avatars/{avatarId}
 ```
@@ -40,12 +41,30 @@ The API verifies the token, checks that the avatar belongs to the authenticated 
 - Greeting and personality metadata
 - Voice ID
 - Entitlement state
+- Plan fields: `planTier` (`standard` | `pro`), `monthlyLoadCap`, `unlimitedOrigins`, `maxOrigins`
 - Access state: active or inactive
 - Inactive reason when a trial/subscription has ended
 
-The update endpoint accepts only avatar presentation/behavior fields and `allowedOrigins`. It does not allow changing ownership, workspace identity, avatar identity, installation identity, or entitlement state from the browser.
+The update endpoint accepts avatar presentation/behavior fields, `planTier`, `monthlyLoadCap`, and `allowedOrigins`. It does not allow changing ownership, workspace identity, avatar identity, installation identity, or entitlement state from the browser.
 
-`allowedOrigins` entries that point at localhost or private-network addresses (loopback, RFC-1918, `.local`, and similar) are platform-admin only. Updates containing them are rejected with HTTP 400 for other accounts, and provisioning seeds only public origins — origins already stored on an avatar continue to work.
+## Per-avatar plans
+
+Each avatar is billed on its own plan — **Standard ($10/mo)** or **Pro ($15/mo)** — rolled up onto a single subscription invoice. Every runtime session start counts as one **load** against that avatar.
+
+| | Standard | Pro |
+|---|---|---|
+| Included loads / billing period | 5,000 | 10,000 |
+| Trusted origins | 1 | unlimited |
+| Depth & video backgrounds | no | yes |
+| Share pages / showcase | no | yes |
+| Monthly credits | — | 250 |
+
+- Loads beyond the included allowance bill at **$0.002 per load** ($2 per 1,000), metered on the same invoice.
+- `monthlyLoadCap` is a hard session ceiling the owner can raise, lower, or set to `0` (unlimited). Default is 2× the included allowance. Sessions past the cap fail with `ENTITLEMENT_DENIED` and `details.atCapacity: true` — the included→cap band bills as overage instead of rejecting.
+- `GET .../usage` returns `{ usage: { avatarTier, periodKey, loadsUsed, includedLoads, loadCap, overageLoads, estimatedOverageCents } }` for the current billing period. The period follows the subscription's billing cycle (`p{currentPeriodStart}`), falling back to a calendar month (`m{YYYYMM}`) for trial accounts.
+- Switching `planTier` requires an active per-avatar subscription (HTTP 402 `PLAN_UPGRADE_REQUIRED` otherwise) and re-prices the seat immediately; downgrade turns off that avatar's premium features — share/showcase keys minted earlier stop working and depth media falls back to the flat poster.
+
+`allowedOrigins` entries that point at localhost or private-network addresses (loopback, RFC-1918, `.local`, and similar) are platform-admin only. Updates containing them are rejected with HTTP 400 for other accounts, and provisioning seeds only public origins — origins already stored on an avatar continue to work. Origin counts are capped per avatar plan: 1 on Standard, effectively unlimited on Pro (over-limit writes return HTTP 402 `PLAN_UPGRADE_REQUIRED`).
 
 The delete endpoint permanently removes the avatar from the account. It deletes the installation and embed keys, ends any active sessions, and clears the public showcase pointer when set — live embeds for that avatar stop working immediately. For avatars provisioned from a platform template, only the account copy is removed; the template itself remains available to other users. The response reports per-resource removal counts and any failed cleanup phases, and the operation is safe to retry.
 

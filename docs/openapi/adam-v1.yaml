@@ -100,6 +100,29 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+  /v1/account/avatars/{avatarId}/usage:
+    get:
+      summary: Read an avatar's load usage for the current billing period
+      description: Returns the avatar's tier, loads used in the active billing period, the included allowance, the owner-set monthly cap, and an overage estimate priced at $0.002 per load ($2 per 1,000). The period key derives from the subscription's billing cycle (`p{currentPeriodStart}`) with a calendar-month fallback for trial accounts.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/FirebaseAuth'
+        - $ref: '#/components/parameters/AvatarId'
+      responses:
+        '200':
+          description: Per-avatar load usage snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [usage]
+                properties:
+                  usage:
+                    $ref: '#/components/schemas/AvatarUsage'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
   /v1/oauth/register:
     post:
       summary: Register a minimally scoped dynamic agent client
@@ -432,11 +455,13 @@ paths:
     post:
       summary: Create a short-lived runtime session
       description: >-
-        Session creation enforces the workspace owner's plan: embed sessions
-        count against a monthly cap and `share`/`showcase` keys only work
-        while the plan includes hosted pages. Over-limit responses are 403
-        `ENTITLEMENT_DENIED` with `details.reason` `plan_quota_exceeded` or
-        `plan_upgrade_required`.
+        Session creation enforces the avatar's plan: each session start is a
+        metered "load" counted against the avatar's monthly allowance
+        (5,000 Standard / 10,000 Pro) and its owner-set monthly load cap.
+        `share`/`showcase` keys only work while the avatar is on the Pro
+        plan. Over-limit responses are 403 `ENTITLEMENT_DENIED` with
+        `details.reason` `plan_quota_exceeded` or `plan_upgrade_required`;
+        a load-cap rejection also sets `details.atCapacity: true`.
       parameters:
         - $ref: '#/components/parameters/InstallationId'
         - $ref: '#/components/parameters/Origin'
@@ -766,11 +791,34 @@ components:
         voiceId: { type: string, nullable: true, maxLength: 200 }
         greeting: { type: string, maxLength: 2000 }
         personality: { type: string, maxLength: 2000 }
+        planTier:
+          type: string
+          enum: [standard, pro]
+          description: Per-avatar plan — Standard $10/mo or Pro $15/mo. Requires an active per-avatar subscription.
+        monthlyLoadCap:
+          type: integer
+          minimum: 0
+          maximum: 10000000
+          description: Hard monthly load ceiling; 0 means unlimited. Defaults to 2x the tier's included loads.
         allowedOrigins:
           type: array
           minItems: 1
-          maxItems: 10
+          maxItems: 100
+          description: Trusted embed origins — capped at 1 on Standard avatars, effectively unlimited on Pro.
           items: { type: string, format: uri }
+    AvatarUsage:
+      type: object
+      required: [avatarTier, periodKey, loadsUsed, includedLoads, loadCap, overageLoads, estimatedOverageCents]
+      properties:
+        avatarTier: { type: string, enum: [standard, pro] }
+        periodKey: { type: string, description: 'Billing-period key: p{currentPeriodStart} or m{YYYYMM}' }
+        periodStart: { type: integer, nullable: true }
+        periodEnd: { type: integer, nullable: true }
+        loadsUsed: { type: integer }
+        includedLoads: { type: integer }
+        loadCap: { type: integer, description: 'Hard session ceiling; 0 = unlimited' }
+        overageLoads: { type: integer }
+        estimatedOverageCents: { type: integer }
     AccountAvatar:
       type: object
       required: [avatarId, workspaceId, ownership, speechMode]
@@ -789,6 +837,10 @@ components:
         speechMode: { type: string, enum: [mock, live] }
         entitlements: { type: object, additionalProperties: true }
         allowedOrigins: { type: array, items: { type: string, format: uri } }
+        planTier: { type: string, enum: [standard, pro], description: 'Per-avatar plan tier — Standard $10/mo, Pro $15/mo' }
+        monthlyLoadCap: { type: integer, nullable: true, description: 'Owner-set monthly load ceiling; 0 = unlimited' }
+        unlimitedOrigins: { type: boolean, description: 'True on Pro avatars — trusted origins are uncapped' }
+        maxOrigins: { type: integer, nullable: true, description: 'Effective trusted-origin cap for this avatar' }
         voiceId: { type: string, nullable: true }
         greeting: { type: string }
         personality: { type: string }
