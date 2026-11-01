@@ -31,17 +31,12 @@ Provisional workspaces return `mode: mock` and never call a billable provider. C
 
 ## Voice ID (live mode)
 
-When `speechMode` is `live`, every speech request must carry a `voiceId` — the server never infers one. Omitting it returns `400 SPEECH_INVALID` (`voiceId is required for live speech`). In `mock` mode the field is ignored, so preview installs work without it.
+`voiceId` is optional on every speech transport. When omitted, the server resolves the avatar's configured voice in this order — matching what the embed itself uses:
 
-Resolve the owner's configured voice in this order:
-
-1. `GET /v1/runtime-sessions/{sessionId}/bootstrap` → `config.VOICE_MODEL_IDS.elevenLabs` (older configs: `config.ELEVENLABS_VOICE_ID`). This is the voice the owner picked in Admin Console → Voice & AI — prefer it so live speech matches the configured avatar.
+1. The runtime config's `VOICE_MODEL_IDS.elevenLabs` (older configs: `ELEVENLABS_VOICE_ID`) — the voice the owner picked in Admin Console → Voice & AI. Also readable by the agent at `GET /v1/runtime-sessions/{sessionId}/bootstrap` → `config.VOICE_MODEL_IDS.elevenLabs`.
 2. The avatar document's `voiceId` field — MCP `get_avatar` / `list_avatars`.
-3. The template's `defaultVoiceId` (`GET /v1/avatar-templates`, MCP `list_avatar_templates`) as a fallback.
 
-Send it on every speech call — REST `{"text": "...", "voiceId": "..."}` or browser `AdamAvatar.speak(text, { voiceId })`. When the owner's provider credential restricts voices to an allowlist, the configured voice is the one guaranteed to be accepted.
-
-`send_avatar_speech` (MCP) does not carry `voiceId` — drive live speech through the REST endpoints or browser `speak()` instead.
+`400 SPEECH_INVALID` only fires when no voice can be resolved at all. Send an explicit `voiceId` (`{"text": "...", "voiceId": "..."}`, `AdamAvatar.speak(text, { voiceId })`, or `send_avatar_speech`) only to override the configured voice — and note that a provider credential may restrict voices to an allowlist, so the configured voice is the one guaranteed to be accepted. In `mock` mode the field is ignored, so preview installs work either way.
 
 ## Scene commands
 

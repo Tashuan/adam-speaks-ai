@@ -1058,10 +1058,10 @@ components:
           type: string
           nullable: true
           description: >-
-            Required when speechMode is live — omitting it returns SPEECH_INVALID;
-            ignored in mock mode. Use the owner's configured voice:
-            GET /v1/runtime-sessions/{id}/bootstrap → config.VOICE_MODEL_IDS.elevenLabs
-            (or the avatar's voiceId field).
+            Optional override. When omitted the server resolves the avatar's
+            configured voice (config.VOICE_MODEL_IDS.elevenLabs, then the
+            avatar's voiceId). SPEECH_INVALID only fires when no voice can be
+            resolved at all. Ignored in mock mode.
         expression: { type: string, nullable: true }
         priority: { type: string }
     SpeechResponse:

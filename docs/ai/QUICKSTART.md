@@ -149,6 +149,6 @@ Preview rendering and mock/canned speech can work before ownership is completed.
 
 Live speech additionally requires the owner's own ElevenLabs API key: they add it in the Adam dashboard under the avatar's **Admin → AI settings → TTS API keys**. Until an active subscription and key are both in place, speech requests return `mode: "mock"`. See [claim and activation](./CLAIM_AND_ACTIVATION.md).
 
-Every speech call in live mode also needs `voiceId` — read the owner's configured voice from the session bootstrap (`config.VOICE_MODEL_IDS.elevenLabs`) or `get_avatar`. See the Voice ID section in [speech sources](./SPEECH_SOURCES.md).
+`voiceId` is optional on speech calls — the server uses the avatar's configured voice (visible at the session bootstrap's `config.VOICE_MODEL_IDS.elevenLabs`) when it is omitted. Send it only to override. See the Voice ID section in [speech sources](./SPEECH_SOURCES.md).
 
 See [claim and activation](./CLAIM_AND_ACTIVATION.md), [embedding](./EMBEDDING.md), and [speech sources](./SPEECH_SOURCES.md).
