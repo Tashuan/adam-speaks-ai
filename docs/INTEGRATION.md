@@ -22,7 +22,7 @@ Keep your existing model, application, orchestration, or live control system. Se
 - WebSocket speech
 - MCP tools for agent-controlled workflows
 
-The source can be an AI assistant, backend service, support workflow, product UI, game, kiosk, event operator, or another application. Live `/speech` returns audio to its caller; it does not deliver it to the iframe. There is currently no verified general-purpose recipe for synchronized speech inside an AI-first installation iframe. Read [Speech sources](./ai/SPEECH_SOURCES.md).
+The source can be an AI assistant, backend service, support workflow, product UI, game, kiosk, event operator, or another application. Live `/speech` returns audio to its caller; to make the embedded avatar speak in-page, queue speech with `POST /v1/installations/{installationId}/avatar-speech` (installation key) and confirm playback via the iframe's `speech:end` event. Read [Speech sources](./ai/SPEECH_SOURCES.md).
 
 ## If an AI agent is setting it up
 

@@ -38,7 +38,8 @@ After the script mounts, `window.AdamAvatar` (also `window.adamAvatar`) exposes:
 | Member | Notes |
 |---|---|
 | `connect()` | Idempotent — returns the live session while `ready`; reconnects after `error`/`inactive`/`expired`. |
-| `speak(text, options?)` | Sends metered speech through the session (`POST /v1/runtime-sessions/:sid/speech`). Live audio is returned to the caller; the iframe does not play it or lip-sync. See [SPEECH_SOURCES.md](./SPEECH_SOURCES.md) for integration limitations. |
+| `speak(text, options?)` | Sends metered speech through the session (`POST /v1/runtime-sessions/:sid/speech`). Live audio is returned to the caller; the iframe does not play it or lip-sync. For in-avatar speech, queue `POST /v1/installations/{installationId}/avatar-speech` — see [SPEECH_SOURCES.md](./SPEECH_SOURCES.md). |
+| `on('speech:start' / 'speech:end' / 'command:error' / 'session.error')` | Playback lifecycle relayed from the avatar iframe. `speech:end` with the queued `commandId` is the only proof the avatar actually spoke. |
 | `interrupt()` | Stops current speech playback. |
 | `status` | Current lifecycle status (same values as `data-status`). |
 | `session` | The live session object (`sessionId`, `avatarId`, `expiresAt`, `speechMode`). Never copy `runtimeToken` out of it. |

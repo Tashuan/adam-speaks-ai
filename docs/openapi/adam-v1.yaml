@@ -506,6 +506,99 @@ paths:
           $ref: '#/components/responses/Error'
         '429':
           $ref: '#/components/responses/Error'
+  /v1/installations/{installationId}/avatar-speech:
+    post:
+      summary: Queue speech for the embedded avatar to play in-page
+      description: >-
+        The host-side trigger for in-avatar speech. Resolves the
+        installation's live runtime session, enforces entitlements and rate
+        limits, and writes the `speak` command the avatar iframe listens for.
+        The iframe then synthesizes through the metered runtime speech route,
+        plays the audio itself, and drives lip-sync. `200` means the command
+        was queued — confirm playback with the iframe's `speech:end` event for
+        the returned `commandId`. Mock workspaces substitute the server's
+        fixed preview line. Returns `409 SESSION_STALE` when no live iframe is
+        connected and `403 ORIGIN_NOT_ALLOWED` for an unlisted origin.
+      parameters:
+        - $ref: '#/components/parameters/InstallationId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/InstallationKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 5000 }
+      responses:
+        '200':
+          description: Speech queued for the live embed session
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [installationId, speechMode, sessionId, commandId, command, status]
+                properties:
+                  installationId: { type: string }
+                  speechMode: { type: string, enum: [mock, live] }
+                  sessionId: { type: string }
+                  commandId: { type: string }
+                  command: { type: string, enum: [speak] }
+                  status: { type: string, enum: [queued] }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+  /v1/runtime-sessions/{sessionId}/avatar-speech:
+    post:
+      summary: Queue speech for the embedded avatar (runtime-token variant)
+      description: >-
+        Same contract as the installation-scoped variant, authorized by the
+        session's runtime token. The embedded page can call this directly;
+        embedding hosts normally use the installation-key variant.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 5000 }
+      responses:
+        '200':
+          description: Speech queued for the live embed session
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sessionId: { type: string }
+                  commandId: { type: string }
+                  command: { type: string, enum: [speak] }
+                  status: { type: string, enum: [queued] }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
   /v1/installations/{installationId}/command:
     post:
       summary: Send a scene command to the installation's live embed session
@@ -691,7 +784,11 @@ paths:
         (`connect/sessions/{configId}/{sessionId}/command`), which the
         embedded runtime executes itself. Unlike the whitelisted
         `/v1/.../command` endpoints, a `speak` command here may carry
-        `payload.text`. The command is written verbatim; the iframe requires
+        `payload.text`. Low-level channel: embedding hosts should use
+        `POST /v1/installations/{installationId}/avatar-speech`, which
+        resolves the live session, applies entitlements and mock substitution,
+        and returns the `commandId` to correlate playback events. The command
+        is written verbatim; the iframe requires
         both `command: "speak"` and a fresh `commandId` of the form
         `cmd-<epoch-ms>-<random>` to dispatch it. A 200 response does not
         confirm receipt, synthesis, or playback. Installation-key

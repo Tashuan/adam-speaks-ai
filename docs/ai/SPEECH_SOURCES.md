@@ -6,11 +6,24 @@ The controller can be an AI system, application, backend service, live operator,
 
 `AdamAvatar.speak()`, REST `/speech`, and MCP `send_avatar_speech` return live-mode audio and alignment to the caller. The iframe is not sent that audio or its mouth cues; playing it in the host does not animate the avatar. Mock responses contain a preview message rather than audio.
 
-**Current limitation:** there is no verified general-purpose integration recipe for sending speech into an AI-first installation iframe. Do not substitute the avatar ID into `/connect/{configId}/command`: installation-key authentication looks up avatars by their runtime **config ID**, which is not necessarily the avatar ID. The iframe also needs a registered Connect session and access to its runtime TTS configuration. These must be verified separately; a rendered avatar or `AdamAvatar.status === 'ready'` only confirms the outer runtime session exists.
+To make the **embedded avatar itself** speak — audio, lip-sync, and captions rendered inside the iframe — the host queues speech on the installation's live session:
 
-For existing, explicitly configured Connect integrations, a text `speak` command can be delivered through the Connect channel. The command needs a fresh `commandId` in the form `cmd-<epoch-ms>-<random>` and a `command: "speak"` field; `type` alone is not dispatched. HTTP 200 means the server wrote the command, not that the iframe received it, synthesized audio, or started playing. Verify the iframe's correlated playback and error events; the v1 scene-command endpoint does not accept speech text. Do not expose owner credentials or internal configuration IDs to work around these boundaries.
+```http
+POST /v1/installations/{installationId}/avatar-speech
+X-Installation-Key: ek_...
+Origin: https://example.com
+Content-Type: application/json
 
-WebView autoplay configuration may be necessary, but is not proof that audio is unlocked: the avatar explicitly suspends its AudioContext and may require an actual in-iframe gesture or an explicit supported unlock. Verify that playback starts and lip-sync follows it. If falling back to a system voice, report the original error; it does not animate the iframe.
+{ "text": "Hello in my own voice." }
+```
+
+`200` → `{ "installationId", "speechMode", "sessionId", "commandId", "command": "speak", "status": "queued" }`. The server resolves the installation's live session, enforces entitlements and rate limits, and writes the command the avatar iframe already listens for. The iframe then synthesizes through the metered runtime speech route, plays the audio itself, and drives lip-sync from the provider's mouth cues. `409 SESSION_STALE` means no live iframe is connected — open the embedded page and retry. In `mock` workspaces the server substitutes its fixed preview line, so host-supplied text is never spoken billably.
+
+The host holds the durable installation key, not the short-lived runtime token, so this is the supported host-side trigger. The equivalent runtime-token variant is `POST /v1/runtime-sessions/{sessionId}/avatar-speech`, which the embedded page can call directly.
+
+**Confirm playback, not just the queue.** The iframe relays `speech:start`, `speech:end`, `command:error`, and `session.error` to the embedding page, and the embed script re-emits them as `AdamAvatar.on('speech:start' | 'speech:end' | 'command:error' | 'session.error')`. A `200` only means the command was queued; treat `speech:end` with the matching `commandId` as spoken, and fall back (or surface the error) on `command:error`. Do not use the v1 scene-command `speak` payload for text — it accepts scene fields only.
+
+> Embedded webviews (WKWebView, Android WebView, Electron): the iframe plays through its own audio, so the host must allow it — e.g. set `mediaTypesRequiringUserActionForPlayback = []` on the `WKWebViewConfiguration`. The avatar still starts with a suspended AudioContext, so if no in-page gesture can occur, confirm `speech:start` arrives; otherwise the avatar shows its Begin prompt and the host should surface that instead of silently falling back.
 
 ## Browser
 
