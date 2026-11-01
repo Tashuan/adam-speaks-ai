@@ -29,6 +29,20 @@ accepted → queued → started → audio_started → completed
 
 Provisional workspaces return `mode: mock` and never call a billable provider. Claimed workspaces also stay in `mock` until the owner has an active subscription and has added their own ElevenLabs API key in the Adam dashboard (Admin → AI settings → TTS API keys); see [claim and activation](./CLAIM_AND_ACTIVATION.md).
 
+## Voice ID (live mode)
+
+When `speechMode` is `live`, every speech request must carry a `voiceId` — the server never infers one. Omitting it returns `400 SPEECH_INVALID` (`voiceId is required for live speech`). In `mock` mode the field is ignored, so preview installs work without it.
+
+Resolve the owner's configured voice in this order:
+
+1. `GET /v1/runtime-sessions/{sessionId}/bootstrap` → `config.VOICE_MODEL_IDS.elevenLabs` (older configs: `config.ELEVENLABS_VOICE_ID`). This is the voice the owner picked in Admin Console → Voice & AI — prefer it so live speech matches the configured avatar.
+2. The avatar document's `voiceId` field — MCP `get_avatar` / `list_avatars`.
+3. The template's `defaultVoiceId` (`GET /v1/avatar-templates`, MCP `list_avatar_templates`) as a fallback.
+
+Send it on every speech call — REST `{"text": "...", "voiceId": "..."}` or browser `AdamAvatar.speak(text, { voiceId })`. When the owner's provider credential restricts voices to an allowlist, the configured voice is the one guaranteed to be accepted.
+
+`send_avatar_speech` (MCP) does not carry `voiceId` — drive live speech through the REST endpoints or browser `speak()` instead.
+
 ## Scene commands
 
 A live embed session also accepts **scene commands** — remote control of the avatar's camera, background, lighting, look-at, motion parallax, animations, and expressions. Commands are cosmetic: they never synthesize speech, never spend credits, and are delivered only while the avatar iframe is actually connected.

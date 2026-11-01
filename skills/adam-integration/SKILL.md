@@ -35,6 +35,7 @@ A working embed requires a real `installationId` and `ek_` embed key returned by
 10. For live speech, tell the user both requirements: an active Adam subscription and their own ElevenLabs API key saved in the Adam dashboard (avatar Admin Console → AI settings → TTS API keys). Speech stays `mode: "mock"` until both are in place; templates never carry a provider key.
 11. If a trial ends, explain that the public widget becomes inactive without a billing CTA and that the owner reactivates from the Adam account dashboard without re-embedding.
 12. Send speech through browser, REST, WebSocket, or MCP control.
+13. When `speechMode` is `live`, every speech call must include `voiceId` — REST `{"text","voiceId"}` or `AdamAvatar.speak(text, { voiceId })`; omitting it returns `400 SPEECH_INVALID`. Read the owner's configured voice from `GET /v1/runtime-sessions/{id}/bootstrap` → `config.VOICE_MODEL_IDS.elevenLabs` (or `get_avatar` → `voiceId`); mock mode ignores the field. `send_avatar_speech` carries no `voiceId` — use the REST endpoints or browser `speak()` for live sessions.
 
 ## MCP server
 
@@ -137,6 +138,7 @@ The same snippet renders the chat widget when the avatar's owner has enabled it 
 - If the user has not chosen a template, list templates before provisioning.
 - If provisioning is retried, reuse the same idempotency key.
 - If a preview avatar speaks in mock mode, explain that the private claim handoff, trial, and subscription entitlements control production behavior. A claimed avatar still returns `mode: "mock"` until the owner has an active subscription and adds their own ElevenLabs API key in the avatar's Admin → AI settings; direct the user there rather than changing the embed.
+- If live speech returns `SPEECH_INVALID` for a missing `voiceId`, fetch the session bootstrap (`GET /v1/runtime-sessions/{id}/bootstrap`) and retry with `config.VOICE_MODEL_IDS.elevenLabs` — do not conclude speech is unavailable or ask the user to change providers.
 - If the user needs runtime speech from an application, use browser, REST, or WebSocket documentation rather than MCP-only guidance.
 - If a request requires an unsupported capability, say so and point to the closest documented transport.
 - If you cannot make network calls, ask for the exact website origin and template choice and give the user the CLI or curl commands to run; do not produce a placeholder page.
