@@ -481,10 +481,10 @@ paths:
       description: >-
         Caller-side speech: the server synthesizes the utterance and returns
         the audio (`audio.audio_base64` + `alignment.mouthCues`) to the
-        caller. The embedded avatar iframe does not receive or play it — to
-        make the on-screen avatar itself speak with lip-sync, send a `speak`
-        command carrying `payload.text` through `POST
-        /connect/{configId}/command` (installation embed key) instead.
+        caller in live mode. The embedded avatar iframe does not receive or
+        play that audio. Mock responses do not include audio. There is
+        currently no verified general-purpose recipe for synchronized
+        speech inside an AI-first installation iframe.
       parameters:
         - $ref: '#/components/parameters/InstallationId'
         - $ref: '#/components/parameters/Origin'
@@ -581,9 +581,9 @@ paths:
         Caller-side speech — same contract as the installation-scoped
         variant. The server synthesizes and returns audio to the caller;
         the embedded iframe does not play it. This is the endpoint the
-        hosted embed's `AdamAvatar.speak()` calls. Use `POST
-        /connect/{configId}/command` (installation embed key) when the
-        avatar inside the iframe should speak and lip-sync instead.
+        hosted embed's `AdamAvatar.speak()` calls. Mock responses do not
+        include audio. There is currently no verified general-purpose
+        recipe for synchronized speech inside an AI-first installation iframe.
       security:
         - bearerAuth: []
       parameters:
@@ -685,32 +685,31 @@ paths:
           $ref: '#/components/responses/Error'
   /connect/{configId}/command:
     post:
-      summary: Send a command into a live embed session (in-avatar speech)
+      summary: Send a Connect command to a registered session
       description: >-
         Delivers a command to the avatar iframe's Connect channel
         (`connect/sessions/{configId}/{sessionId}/command`), which the
         embedded runtime executes itself. Unlike the whitelisted
         `/v1/.../command` endpoints, a `speak` command here may carry
-        `payload.text` — the iframe then synthesizes, plays, and lip-syncs
-        the utterance in-page. This is the supported way for an embedding
-        host to make the on-screen avatar talk; `/speech` endpoints only
-        return audio to the caller. `configId` is the avatar's id for
-        runtime embed sessions; `sessionId` is the live runtime session.
-        The `command` object is written verbatim — callers generate
-        `commandId` as `cmd-<epoch-ms>-<random>` for staleness dedupe.
-        Authentication: `X-Installation-Key` embed key of an active
-        installation bound to this avatar, or the avatar owner's Firebase
-        Bearer token.
+        `payload.text`. The command is written verbatim; the iframe requires
+        both `command: "speak"` and a fresh `commandId` of the form
+        `cmd-<epoch-ms>-<random>` to dispatch it. A 200 response does not
+        confirm receipt, synthesis, or playback. Installation-key
+        authentication looks up avatars by runtime config ID, not avatar ID;
+        AI-first iframe registration and runtime TTS must also be working.
+        Do not assume this endpoint is a verified general-purpose speech
+        solution for AI-first installations. Also accepts an owner Firebase
+        bearer token or a bound `X-Connect-Session` token.
       parameters:
         - name: configId
           in: path
           required: true
-          description: Avatar id (runtime embed sessions register under it).
+          description: Runtime config ID when authenticating with an installation key; not necessarily the avatar ID.
           schema: { type: string }
         - name: X-Installation-Key
           in: header
           required: false
-          description: Embed key of an active installation bound to this avatar.
+          description: Embed key of an active installation bound to an avatar using this runtime config.
           schema: { type: string }
       requestBody:
         required: true
@@ -723,14 +722,17 @@ paths:
                 sessionId: { type: string }
                 command:
                   type: object
-                  required: [type]
+                  description: The API accepts type or command; iframe dispatch requires command and a fresh commandId.
+                  anyOf:
+                    - required: [type]
+                    - required: [command]
                   properties:
                     type: { type: string, enum: [speak, expression, animation, voice, background, camera, chat, event, config] }
-                    command: { type: string, description: Mirrors `type`; the runtime reads either key. }
+                    command: { type: string, description: 'Command to dispatch in the iframe, for example `speak`.' }
                     commandId: { type: string, description: 'Caller-generated dedupe id: cmd-<epoch-ms>-<random>.' }
                     payload:
                       type: object
-                      description: 'For `speak`: `{ "text": "..." }` (max 10 KB) plus optional voice/expression/animation/scene fields.'
+                      description: 'For `speak`: `{ "text": "..." }` (max 10240 characters) plus optional voice/expression/animation/scene fields.'
                       additionalProperties: true
       responses:
         '200':

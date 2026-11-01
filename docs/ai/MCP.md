@@ -67,4 +67,4 @@ The chat widget is a presentation layer on the same installation embed — no se
 
 Chat requires a claimed avatar with an active subscription and an owner-configured BYOK provider key; provisional installations are avatar-only.
 
-Use MCP for discovery and agent control. Speech transports return audio to the caller — when the embedded avatar itself should speak and lip-sync, the host drives it through the Connect `speak` command (`POST {api}/connect/{avatarId}/command` with the installation embed key); see [SPEECH_SOURCES.md](./SPEECH_SOURCES.md) for the caller-side vs in-avatar split.
+Use MCP for discovery and agent control. `send_avatar_speech` returns audio to the caller; it does not deliver it to the iframe. There is currently no verified general-purpose recipe for driving synchronized speech in an AI-first installation iframe; see [SPEECH_SOURCES.md](./SPEECH_SOURCES.md).

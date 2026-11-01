@@ -1,3 +1,3 @@
 # Events
 
-Speech events are scoped to a runtime session and use the same lifecycle across browser, REST, WebSocket, and MCP sources. The gateway emits `speech.accepted`, `speech.started`, `speech.audio_started`, `speech.completed`, `speech.interrupted`, and `speech.failed` with a stable `speechId`.
+Speech events are scoped to a runtime session. Live `/speech` returns `speech.accepted`, `speech.audio_started`, and `speech.completed` with a `speechId` after synthesis; these events are not proof of playback or iframe animation. Playback must be observed separately by the client playing the audio.

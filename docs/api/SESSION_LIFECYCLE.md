@@ -8,7 +8,7 @@ installation key → session created → runtime connected → speech accepted
                   ended (client_end | revoked | swept) / expired
 ```
 
-A session is temporary and scoped to one installation/avatar. Speech acceptance does not imply playback completion; use lifecycle events and `speechId` correlation.
+A session is temporary and scoped to one installation/avatar. For `/speech`, the returned lifecycle events describe server-side synthesis, not actual playback completion or iframe animation. Confirm playback separately in the player that receives the audio.
 
 ## Session end and duration
 

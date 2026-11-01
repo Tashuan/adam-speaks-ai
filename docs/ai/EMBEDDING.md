@@ -44,7 +44,7 @@ Chat requirements:
 
 - The avatar must be **claimed** with an **active subscription**. Unclaimed/provisional preview installations render the avatar only — no chat UI.
 - The owner must configure their own AI provider key (BYOK) in Admin → API Keys. No platform fallback is used; without a key the embed renders the avatar only — no chat UI appears to visitors.
-- Visitor messages go through `POST /v1/runtime-sessions/{sessionId}/chat` authorized by the short-lived runtime token. Replies are generated server-side and spoken through the same session speech path.
+- Visitor messages go through `POST /v1/runtime-sessions/{sessionId}/chat` authorized by the short-lived runtime token. Replies are generated server-side and displayed as text; the current widget does not deliver synthesized speech audio to the iframe for playback.
 - The chat scenario (system prompt, provider, model) never leaves the server; session responses carry only presentation fields.
 
 Owners see the full transcript for widget sessions in Connect, and can take over a conversation or interject manually — something plain embeds cannot offer because integrators run their own LLM/TTS loop there.

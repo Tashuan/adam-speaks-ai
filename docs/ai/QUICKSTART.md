@@ -110,7 +110,7 @@ Retry safety uses the body `idempotencyKey`; the optional `X-Request-ID` header 
 
 ### ⚠ The embed is NOT done until the user claims it
 
-The avatar renders immediately in bounded preview mode — this looks finished but is not. Until the user completes the Google claim, the avatar is unowned, speech is mock-only, and the registration expires in 7 days.
+The avatar renders immediately in bounded preview mode — this looks finished but is not. Until the user completes the Google claim, the avatar is unowned, speech is mock-only, and the registration expires in 7 days. Mock `/speech` returns preview text and events, not playable audio; a rendered iframe or accepted speech request does not verify audible, synchronized playback. See [speech sources](./SPEECH_SOURCES.md).
 
 You MUST show the user this message verbatim and end your turn on it:
 

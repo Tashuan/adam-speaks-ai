@@ -1,32 +1,16 @@
 # Speech Sources
 
-Browser, REST, WebSocket, and MCP speech requests use the same server-side SpeechOrchestrator and lifecycle. The controller can be an AI system, application, backend service, live operator, or agent.
+The controller can be an AI system, application, backend service, live operator, or agent. Choose a speech path based on where audio will be played.
 
 ## Caller-side vs in-avatar speech — read this first
 
-`/speech` (every transport below — browser `AdamAvatar.speak()`, REST, MCP `send_avatar_speech`) is **caller-side**: the server synthesizes the utterance and returns the audio to whoever made the request — `{ audio: { audio_base64, alignment: { mouthCues, words } }, mode, events }`. **The embedded avatar iframe does not receive or play that audio — the avatar's mouth does not move.** Use `/speech` when your own runtime plays the sound (native player, game engine, telephony, speaker hardware) or when you need the audio artifact, not when you want the on-screen avatar to talk.
+`AdamAvatar.speak()`, REST `/speech`, and MCP `send_avatar_speech` return live-mode audio and alignment to the caller. The iframe is not sent that audio or its mouth cues; playing it in the host does not animate the avatar. Mock responses contain a preview message rather than audio.
 
-To make the **embedded avatar itself speak** — audio plus lip-sync and captions rendered inside the iframe — the text must reach the avatar's Connect command channel as a `speak` command carrying `payload.text`. Hosts (the page or app embedding the avatar) do that through the Connect route with the installation embed key:
+**Current limitation:** there is no verified general-purpose integration recipe for sending speech into an AI-first installation iframe. Do not substitute the avatar ID into `/connect/{configId}/command`: installation-key authentication looks up avatars by their runtime **config ID**, which is not necessarily the avatar ID. The iframe also needs a registered Connect session and access to its runtime TTS configuration. These must be verified separately; a rendered avatar or `AdamAvatar.status === 'ready'` only confirms the outer runtime session exists.
 
-```http
-POST {apiEndpoint}/connect/{avatarId}/command
-X-Installation-Key: ek_...
-Content-Type: application/json
+For existing, explicitly configured Connect integrations, a text `speak` command can be delivered through the Connect channel. The command needs a fresh `commandId` in the form `cmd-<epoch-ms>-<random>` and a `command: "speak"` field; `type` alone is not dispatched. HTTP 200 means the server wrote the command, not that the iframe received it, synthesized audio, or started playing. Verify the iframe's correlated playback and error events; the v1 scene-command endpoint does not accept speech text. Do not expose owner credentials or internal configuration IDs to work around these boundaries.
 
-{
-  "sessionId": "{sessionId}",
-  "command": {
-    "type": "speak",
-    "command": "speak",
-    "commandId": "cmd-<epoch-ms>-<random>",
-    "payload": { "text": "Hello in my own voice." }
-  }
-}
-```
-
-`{apiEndpoint}` is the same base the embed uses (`{scriptOrigin}/api`), `{avatarId}` is the avatar's id, and `{sessionId}` is the live runtime session (`AdamAvatar.session.sessionId`). The iframe then synthesizes and plays the audio itself — same provider and voice resolution as `/speech` — and drives lip-sync from the provider's mouth cues. `409 SESSION_STALE` means no live iframe is connected; `401` means the embed key is wrong for this avatar's installations. Do **not** confuse this with `/v1/runtime-sessions/{sessionId}/command` below — that whitelisted endpoint accepts **scene fields only** and drops `text` by design.
-
-> Embedded webviews (WKWebView, Android WebView, Electron): in-avatar speech plays through the iframe's own audio, so the host must allow it — e.g. set `mediaTypesRequiringUserActionForPlayback = []` on the `WKWebViewConfiguration`, otherwise the avatar stays silent even though speech was accepted.
+WebView autoplay configuration may be necessary, but is not proof that audio is unlocked: the avatar explicitly suspends its AudioContext and may require an actual in-iframe gesture or an explicit supported unlock. Verify that playback starts and lip-sync follows it. If falling back to a system voice, report the original error; it does not animate the iframe.
 
 ## Browser
 
@@ -47,13 +31,9 @@ Content-Type: application/json
 
 ## Lifecycle
 
-```text
-accepted → queued → started → audio_started → completed
-                         ↘ interrupted
-                         ↘ failed
-```
+Live `/speech` currently returns `speech.accepted`, `speech.audio_started`, and `speech.completed` as synthesis lifecycle events before the caller plays the response. They do not confirm actual playback or iframe animation.
 
-Provisional workspaces return `mode: mock` and never call a billable provider. Claimed workspaces also stay in `mock` until the owner has an active subscription and a live TTS provider — their own ElevenLabs API key in the Adam dashboard (Admin → AI settings → TTS API keys), or a self-hosted Chatterbox sidecar selected via `TTS_PROVIDER` on the runtime config; see [claim and activation](./CLAIM_AND_ACTIVATION.md).
+Provisional workspaces return `mode: mock` and never call a billable provider. Live-mode entitlement currently also checks for a workspace provider credential or the owner's ElevenLabs key, in addition to subscription and lifecycle requirements. Selecting Chatterbox alone does not satisfy that check; see [claim and activation](./CLAIM_AND_ACTIVATION.md).
 
 ## Voice ID (live mode)
 
