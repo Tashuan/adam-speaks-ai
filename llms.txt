@@ -36,6 +36,8 @@ Preview behavior is bounded and mock/canned. Trial and subscription entitlements
 
 `voiceId` is optional on every speech transport (REST `/speech`, `AdamAvatar.speak`, `send_avatar_speech`) — the server resolves the owner's configured voice (`config.VOICE_MODEL_IDS.elevenLabs` → avatar `voiceId`) when it is omitted, so agents do not need to supply one. Send it only to override; a `SPEECH_INVALID` about the voice means the avatar has none configured. Mock mode ignores the field.
 
+Speech is caller-side vs in-avatar: `/speech` transports return `audio.audio_base64` (+ `alignment.mouthCues`) to the requester — the embedded iframe does not play it or lip-sync. To make the embedded avatar itself speak, send a `speak` command with `payload.text` via `POST {api}/connect/{avatarId}/command` with `X-Installation-Key` (the `/v1/.../command` speak variant accepts scene fields only). See docs/ai/SPEECH_SOURCES.md.
+
 The same embed snippet can render a chat widget (floating launcher or inline chat bar around the avatar) when the owner enables it in Admin Console → Chat Widget. Chat requires a claimed avatar with an active subscription and the owner's BYOK provider key; provisional avatars render the avatar only. `data-widget-mode="floating|inline"` overrides the presentation on a page; `verify_installation` reports a `chatWidget` block, and `AdamAvatar.chat.send(text)` is the programmatic surface.
 
 ## Security

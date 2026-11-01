@@ -34,7 +34,7 @@ A working embed requires a real `installationId` and `ek_` embed key returned by
 9. Explain that preview behavior is bounded and mock/canned; after claim, avatar rendering and speech follow trial/subscription entitlements.
 10. For live speech, tell the user both requirements: an active Adam subscription and their own ElevenLabs API key saved in the Adam dashboard (avatar Admin Console → AI settings → TTS API keys). Speech stays `mode: "mock"` until both are in place; templates never carry a provider key.
 11. If a trial ends, explain that the public widget becomes inactive without a billing CTA and that the owner reactivates from the Adam account dashboard without re-embedding.
-12. Send speech through browser, REST, WebSocket, or MCP control.
+12. Pick the speech path that matches the goal: `/speech` transports (browser `AdamAvatar.speak`, REST, MCP `send_avatar_speech`) return audio to the caller — the embedded iframe does not play it or lip-sync. To make the embedded avatar itself speak, send a `speak` command with `payload.text` through `POST {apiEndpoint}/connect/{avatarId}/command` with `X-Installation-Key`; see docs/ai/SPEECH_SOURCES.md.
 13. `voiceId` is optional on every speech transport (REST, browser `AdamAvatar.speak`, `send_avatar_speech`) — the server resolves the owner's configured voice (`config.VOICE_MODEL_IDS.elevenLabs` → avatar `voiceId`) when it is omitted. Send it only to override; a `SPEECH_INVALID` about the voice means the avatar has none configured.
 
 ## MCP server
@@ -139,6 +139,6 @@ The same snippet renders the chat widget when the avatar's owner has enabled it 
 - If provisioning is retried, reuse the same idempotency key.
 - If a preview avatar speaks in mock mode, explain that the private claim handoff, trial, and subscription entitlements control production behavior. A claimed avatar still returns `mode: "mock"` until the owner has an active subscription and adds their own ElevenLabs API key in the avatar's Admin → AI settings; direct the user there rather than changing the embed.
 - If live speech returns `SPEECH_INVALID` about the voice, the avatar has no voice configured — the owner picks one in Admin Console → Voice & AI. To check what is configured, read `config.VOICE_MODEL_IDS.elevenLabs` from the session bootstrap (`GET /v1/runtime-sessions/{id}/bootstrap`) or `get_avatar` → `voiceId`.
-- If the user needs runtime speech from an application, use browser, REST, or WebSocket documentation rather than MCP-only guidance.
+- If the user needs runtime speech from an application, use browser, REST, or WebSocket documentation rather than MCP-only guidance — and remember `/speech` audio is caller-side (see SPEECH_SOURCES.md); only the Connect `speak` command makes the embedded avatar itself talk.
 - If a request requires an unsupported capability, say so and point to the closest documented transport.
 - If you cannot make network calls, ask for the exact website origin and template choice and give the user the CLI or curl commands to run; do not produce a placeholder page.

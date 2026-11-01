@@ -2,6 +2,32 @@
 
 Browser, REST, WebSocket, and MCP speech requests use the same server-side SpeechOrchestrator and lifecycle. The controller can be an AI system, application, backend service, live operator, or agent.
 
+## Caller-side vs in-avatar speech — read this first
+
+`/speech` (every transport below — browser `AdamAvatar.speak()`, REST, MCP `send_avatar_speech`) is **caller-side**: the server synthesizes the utterance and returns the audio to whoever made the request — `{ audio: { audio_base64, alignment: { mouthCues, words } }, mode, events }`. **The embedded avatar iframe does not receive or play that audio — the avatar's mouth does not move.** Use `/speech` when your own runtime plays the sound (native player, game engine, telephony, speaker hardware) or when you need the audio artifact, not when you want the on-screen avatar to talk.
+
+To make the **embedded avatar itself speak** — audio plus lip-sync and captions rendered inside the iframe — the text must reach the avatar's Connect command channel as a `speak` command carrying `payload.text`. Hosts (the page or app embedding the avatar) do that through the Connect route with the installation embed key:
+
+```http
+POST {apiEndpoint}/connect/{avatarId}/command
+X-Installation-Key: ek_...
+Content-Type: application/json
+
+{
+  "sessionId": "{sessionId}",
+  "command": {
+    "type": "speak",
+    "command": "speak",
+    "commandId": "cmd-<epoch-ms>-<random>",
+    "payload": { "text": "Hello in my own voice." }
+  }
+}
+```
+
+`{apiEndpoint}` is the same base the embed uses (`{scriptOrigin}/api`), `{avatarId}` is the avatar's id, and `{sessionId}` is the live runtime session (`AdamAvatar.session.sessionId`). The iframe then synthesizes and plays the audio itself — same provider and voice resolution as `/speech` — and drives lip-sync from the provider's mouth cues. `409 SESSION_STALE` means no live iframe is connected; `401` means the embed key is wrong for this avatar's installations. Do **not** confuse this with `/v1/runtime-sessions/{sessionId}/command` below — that whitelisted endpoint accepts **scene fields only** and drops `text` by design.
+
+> Embedded webviews (WKWebView, Android WebView, Electron): in-avatar speech plays through the iframe's own audio, so the host must allow it — e.g. set `mediaTypesRequiringUserActionForPlayback = []` on the `WKWebViewConfiguration`, otherwise the avatar stays silent even though speech was accepted.
+
 ## Browser
 
 ```js

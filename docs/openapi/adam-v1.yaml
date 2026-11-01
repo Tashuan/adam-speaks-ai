@@ -478,6 +478,13 @@ paths:
   /v1/installations/{installationId}/speech:
     post:
       summary: Submit speech through an installation
+      description: >-
+        Caller-side speech: the server synthesizes the utterance and returns
+        the audio (`audio.audio_base64` + `alignment.mouthCues`) to the
+        caller. The embedded avatar iframe does not receive or play it — to
+        make the on-screen avatar itself speak with lip-sync, send a `speak`
+        command carrying `payload.text` through `POST
+        /connect/{configId}/command` (installation embed key) instead.
       parameters:
         - $ref: '#/components/parameters/InstallationId'
         - $ref: '#/components/parameters/Origin'
@@ -567,6 +574,41 @@ paths:
           $ref: '#/components/responses/Error'
         '404':
           $ref: '#/components/responses/Error'
+  /v1/runtime-sessions/{sessionId}/speech:
+    post:
+      summary: Submit speech on a live runtime session
+      description: >-
+        Caller-side speech — same contract as the installation-scoped
+        variant. The server synthesizes and returns audio to the caller;
+        the embedded iframe does not play it. This is the endpoint the
+        hosted embed's `AdamAvatar.speak()` calls. Use `POST
+        /connect/{configId}/command` (installation embed key) when the
+        avatar inside the iframe should speak and lip-sync instead.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpeechRequest'
+      responses:
+        '200':
+          description: Accepted speech
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeechResponse'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
   /v1/runtime-sessions/{sessionId}/end:
     post:
       summary: End a runtime session
@@ -640,6 +682,74 @@ paths:
         '429':
           $ref: '#/components/responses/Error'
         '503':
+          $ref: '#/components/responses/Error'
+  /connect/{configId}/command:
+    post:
+      summary: Send a command into a live embed session (in-avatar speech)
+      description: >-
+        Delivers a command to the avatar iframe's Connect channel
+        (`connect/sessions/{configId}/{sessionId}/command`), which the
+        embedded runtime executes itself. Unlike the whitelisted
+        `/v1/.../command` endpoints, a `speak` command here may carry
+        `payload.text` — the iframe then synthesizes, plays, and lip-syncs
+        the utterance in-page. This is the supported way for an embedding
+        host to make the on-screen avatar talk; `/speech` endpoints only
+        return audio to the caller. `configId` is the avatar's id for
+        runtime embed sessions; `sessionId` is the live runtime session.
+        The `command` object is written verbatim — callers generate
+        `commandId` as `cmd-<epoch-ms>-<random>` for staleness dedupe.
+        Authentication: `X-Installation-Key` embed key of an active
+        installation bound to this avatar, or the avatar owner's Firebase
+        Bearer token.
+      parameters:
+        - name: configId
+          in: path
+          required: true
+          description: Avatar id (runtime embed sessions register under it).
+          schema: { type: string }
+        - name: X-Installation-Key
+          in: header
+          required: false
+          description: Embed key of an active installation bound to this avatar.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sessionId, command]
+              properties:
+                sessionId: { type: string }
+                command:
+                  type: object
+                  required: [type]
+                  properties:
+                    type: { type: string, enum: [speak, expression, animation, voice, background, camera, chat, event, config] }
+                    command: { type: string, description: Mirrors `type`; the runtime reads either key. }
+                    commandId: { type: string, description: 'Caller-generated dedupe id: cmd-<epoch-ms>-<random>.' }
+                    payload:
+                      type: object
+                      description: 'For `speak`: `{ "text": "..." }` (max 10 KB) plus optional voice/expression/animation/scene fields.'
+                      additionalProperties: true
+      responses:
+        '200':
+          description: Command delivered to the session's command channel
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  sessionId: { type: string }
+                  commandId: { type: string, nullable: true }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+        '429':
           $ref: '#/components/responses/Error'
   /v1/share/{configId}/widget:
     get:
@@ -1067,11 +1177,28 @@ components:
     SpeechResponse:
       type: object
       required: [speechId, mode, status]
+      description: >-
+        `audio` is present on live-mode responses and is addressed to the
+        caller — the embedded iframe does not receive it. `mock` responses
+        return `displayText` and lifecycle events only.
       properties:
         speechId: { type: string }
         mode: { type: string, enum: [mock, live] }
         status: { type: string }
         displayText: { type: string }
+        audio:
+          type: object
+          description: >-
+            Synthesized utterance for the caller to play. `alignment.mouthCues`
+            (and `alignment.words` when the provider returns word timings)
+            are timestamps the caller can use for its own lip-sync.
+          properties:
+            audio_base64: { type: string }
+            alignment:
+              type: object
+              properties:
+                mouthCues: { type: array, items: { type: object, additionalProperties: true } }
+                words: { type: array, items: { type: object, additionalProperties: true } }
         events: { type: array, items: { type: object, additionalProperties: true } }
     RuntimeCommandRequest:
       type: object

@@ -37,7 +37,7 @@ list_avatars                 list avatars in a workspace
 get_avatar                   read an avatar
 create_avatar_session        create a runtime session
 get_embed_code               script snippet + install recipe (+ optional widgetMode, chatWidget status)
-send_avatar_speech           send text to a session
+send_avatar_speech           synthesize text for a session — audio returns to the caller (the embed iframe does not play it; see caller-side vs in-avatar speech in SPEECH_SOURCES.md)
 send_avatar_command          scene command to a connected embed (camera, background, lights, look-at, parallax, animation, expression, interrupt); targets sessionId or installationId (most recent live session)
 interrupt_avatar_speech      interrupt current speech
 get_session_status           session state
@@ -67,4 +67,4 @@ The chat widget is a presentation layer on the same installation embed — no se
 
 Chat requires a claimed avatar with an active subscription and an owner-configured BYOK provider key; provisional installations are avatar-only.
 
-Use MCP for discovery and agent control. Use browser, REST, or WebSocket speech when the application itself needs runtime delivery.
+Use MCP for discovery and agent control. Speech transports return audio to the caller — when the embedded avatar itself should speak and lip-sync, the host drives it through the Connect `speak` command (`POST {api}/connect/{avatarId}/command` with the installation embed key); see [SPEECH_SOURCES.md](./SPEECH_SOURCES.md) for the caller-side vs in-avatar split.
