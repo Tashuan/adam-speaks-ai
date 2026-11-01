@@ -786,8 +786,9 @@ paths:
         `/v1/.../command` endpoints, a `speak` command here may carry
         `payload.text`. Low-level channel: embedding hosts should use
         `POST /v1/installations/{installationId}/avatar-speech`, which
-        resolves the live session, applies entitlements and mock substitution,
-        and returns the `commandId` to correlate playback events. The command
+        resolves the live session, applies entitlements and trial-voice
+        routing (Paradee for mock-speech workspaces), and returns the
+        `commandId` to correlate playback events. The command
         is written verbatim; the iframe requires
         both `command: "speak"` and a fresh `commandId` of the form
         `cmd-<epoch-ms>-<random>` to dispatch it. A 200 response does not

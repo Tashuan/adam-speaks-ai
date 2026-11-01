@@ -110,7 +110,7 @@ Retry safety uses the body `idempotencyKey`; the optional `X-Request-ID` header 
 
 ### ⚠ The embed is NOT done until the user claims it
 
-The avatar renders immediately in bounded preview mode — this looks finished but is not. Until the user completes the Google claim, the avatar is unowned, speech is mock-only, and the registration expires in 7 days. Mock `/speech` returns preview text and events, not playable audio; a rendered iframe or accepted speech request does not verify audible, synchronized playback. See [speech sources](./SPEECH_SOURCES.md).
+The avatar renders immediately in bounded preview mode — this looks finished but is not. Until the user completes the Google claim, the avatar is unowned and the registration expires in 7 days. Trial-tier `/speech` returns real audio synthesized by Paradee, the platform's hosted free voice (provider locked server-side; the canned preview line is only a fallback when that service is unavailable), but a rendered iframe or accepted speech request does not verify audible, synchronized playback. See [speech sources](./SPEECH_SOURCES.md).
 
 You MUST show the user this message verbatim and end your turn on it:
 
@@ -145,9 +145,9 @@ The embed block also carries a machine-readable recipe for coding agents: `integ
 
 ## 5. Trial and inactive states
 
-Preview rendering and mock/canned speech can work before ownership is completed. After claim, the server independently evaluates trial/subscription entitlements. When a trial ends without an active subscription, the widget quietly enters its inactive state; it does not show a billing button or redirect public visitors. The owner reactivates from the authenticated Adam account/billing dashboard without re-embedding.
+Preview rendering and trial-voice speech can work before ownership is completed. After claim, the server independently evaluates trial/subscription entitlements — trial workspaces keep speaking through the hosted free voice (Paradee). When a trial ends without an active subscription, the widget quietly enters its inactive state; it does not show a billing button or redirect public visitors. The owner reactivates from the authenticated Adam account/billing dashboard without re-embedding.
 
-Live speech additionally requires the owner's own ElevenLabs API key: they add it in the Adam dashboard under the avatar's **Admin → AI settings → TTS API keys**. Until an active subscription and key are both in place, speech requests return `mode: "mock"`. See [claim and activation](./CLAIM_AND_ACTIVATION.md).
+Live speech (the owner's chosen provider, including BYOK ElevenLabs) additionally requires the owner's own ElevenLabs API key: they add it in the Adam dashboard under the avatar's **Admin → AI settings → TTS API keys**. Until an active subscription and key are both in place, `speechMode` stays `mock` and the hosted trial voice keeps serving speech. See [claim and activation](./CLAIM_AND_ACTIVATION.md).
 
 `voiceId` is optional on speech calls — the server uses the avatar's configured voice (visible at the session bootstrap's `config.VOICE_MODEL_IDS.elevenLabs`) when it is omitted. Send it only to override. See the Voice ID section in [speech sources](./SPEECH_SOURCES.md).
 

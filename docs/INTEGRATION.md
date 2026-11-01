@@ -35,7 +35,7 @@ The agent should:
 5. Start an origin-bound preview registration with the user's website origin and a stable idempotency key.
 6. Install the returned preview snippet and show the private one-time `claimUrl` only in trusted chat or terminal.
 7. Ask the user to sign in once, then poll registration status and preserve the stable workspace, avatar, and installation IDs.
-8. Explain bounded preview/mock behavior, trial expiry, inactive public state, and dashboard reactivation without re-embedding.
+8. Explain bounded preview/trial-voice behavior (hosted Paradee voice for mock-speech workspaces), trial expiry, inactive public state, and dashboard reactivation without re-embedding.
 
 Read [AI quickstart](./ai/QUICKSTART.md), [Provisioning](./ai/PROVISIONING.md), and [Claim and activation](./ai/CLAIM_AND_ACTIVATION.md).
 

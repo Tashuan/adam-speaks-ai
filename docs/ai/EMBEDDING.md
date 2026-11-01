@@ -6,8 +6,8 @@ An agent-created Adam embed starts as an origin-bound preview and becomes a prod
 
 | State | Renders | Speech | What the user does next |
 | --- | --- | --- | --- |
-| Unclaimed preview | yes, bounded | mock | click claim link → Google sign-in |
-| Claimed | yes | mock | subscription/trial + ElevenLabs key in dashboard |
+| Unclaimed preview | yes, bounded | trial voice (Paradee) | click claim link → Google sign-in |
+| Claimed | yes | trial voice (Paradee) | subscription/trial + ElevenLabs key in dashboard |
 | Live | yes | live | nothing |
 | Trial expired | inactive placeholder | — | reactivate in dashboard, no re-embed |
 
@@ -22,7 +22,7 @@ The `installationId` and `ek_...` embed key values below come from the registrat
   data-embed-key="ek_..."></script>
 ```
 
-The preview installation can render the selected public avatar and bounded mock behavior before claim. The agent receives a separate one-time `claimUrl`; never put that URL in this snippet or in public page content.
+The preview installation can render the selected public avatar and bounded trial-voice speech before claim — provisional workspaces always speak through the platform's hosted free voice. The agent receives a separate one-time `claimUrl`; never put that URL in this snippet or in public page content.
 
 The browser exchanges the scoped installation key for a short-lived runtime session. The server enforces the exact configured `Origin`, installation status, trial/subscription state, and runtime entitlement on every session and runtime authorization request.
 

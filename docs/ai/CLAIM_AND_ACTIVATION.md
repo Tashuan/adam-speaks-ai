@@ -22,13 +22,13 @@ If the user signs in to the Admin Console before completing the agent's link, th
 
 ## Preview and production states
 
-Before claim, the embed can show the selected public avatar in bounded preview/mock mode. It has no access to account data, provider credentials, or live speech. A copied preview on an unauthorized origin cannot create a runtime session; any intentionally public static template assets remain non-account content. It cannot use the private claim URL or claim the installation.
+Before claim, the embed can show the selected public avatar in bounded preview mode. It has no access to account data or provider credentials; speech is served by Paradee, the platform's hosted free trial voice (real audio, provider locked server-side — not the owner's configured provider). A copied preview on an unauthorized origin cannot create a runtime session; any intentionally public static template assets remain non-account content. It cannot use the private claim URL or claim the installation.
 
 After claim, the installation remains bound to its exact configured website origins. Copies on unauthorized origins are rejected when they request a runtime session.
 
 ## Live speech activation
 
-Claimed avatars keep returning `mode: "mock"` speech until two conditions are met:
+Claimed avatars keep their `speechMode: "mock"` entitlement until two conditions are met — speech in that state is served by the hosted free trial voice (Paradee), so visitors hear a real voice throughout the trial:
 
 1. The owner has an active Adam subscription (or an eligible live-speech trial).
 2. The owner adds their own ElevenLabs API key in the Adam dashboard: open the avatar's **Admin Console → AI settings → TTS API keys** and paste a key from `https://elevenlabs.io/app/settings/api-keys`.
@@ -39,7 +39,7 @@ Agents should tell externally provisioned users these exact steps after claim co
 
 ## Trial expiry and reactivation
 
-Avatar rendering, speech mode, and subscription state are evaluated separately. During an eligible trial, the avatar can render and speech may remain mock. When the trial ends without an active subscription, the public widget transitions to a quiet inactive state:
+Avatar rendering, speech mode, and subscription state are evaluated separately. During an eligible trial, the avatar can render and speech is served by the hosted trial voice rather than the owner's provider. When the trial ends without an active subscription, the public widget transitions to a quiet inactive state:
 
 ```text
 Avatar inactive · Login to ADAM to reactivate

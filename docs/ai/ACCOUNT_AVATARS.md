@@ -76,7 +76,7 @@ The delete endpoint permanently removes the avatar from the account. It deletes 
 4. Adam binds the workspace/avatar/installation to the verified Firebase account.
 5. The agent polls registration status and preserves the stable embed IDs.
 6. The user can later manage or reactivate the avatar from the dashboard without asking the agent to reinstall it.
-7. Live speech unlocks when the owner has an active subscription and adds their own ElevenLabs API key in the avatar's Admin → AI settings → TTS API keys. Until then, `speechMode` stays `mock`.
+7. Live speech unlocks when the owner has an active subscription and adds their own ElevenLabs API key in the avatar's Admin → AI settings → TTS API keys. Until then, `speechMode` stays `mock` and speech is served by the platform's hosted free trial voice (Paradee).
 
 ## Security
 

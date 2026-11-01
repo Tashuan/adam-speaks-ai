@@ -61,7 +61,7 @@ Pending registrations last seven days. The Google interaction itself is short-li
 
 ## Preview and production security
 
-- Preview assets and bounded mock behavior do not expose account data or provider credentials.
+- Preview assets and bounded trial-voice behavior do not expose account data or provider credentials.
 - The private claim URL is out-of-band and is never part of the browser embed.
 - Claimed installations enforce exact allowed origins.
 - Installation keys are scoped browser capabilities, not account credentials.

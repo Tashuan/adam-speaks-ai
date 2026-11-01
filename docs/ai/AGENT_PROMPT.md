@@ -15,8 +15,8 @@ Connect to `https://adam-speaks.com/api/mcp` (see `/.well-known/adam-agent.json`
 5. `get_claim_url` — the only tool that returns the private one-time claim URL. Show it to the user in this conversation only; never put it in page source, files, logs, or git.
 6. `wait_for_claim` — waits server-side; a timeout returns a resumable `user_action_required` state, so call it again until `status` is `completed`.
 7. `verify_installation` — pass `installationId`, `origin`, and `embedKey` to check the live page, key validity, and a runtime session smoke test; act on `nextAction`. A passing embed can still report outstanding owner steps: `claim_required` → `subscription` → `tts_key` → `none`, mirrored in `ownerActionRequired`/`ownerInstructions`.
-8. Explain that preview speech is mock/canned, claimed avatars follow trial/subscription entitlements, and an expired trial produces an inactive public widget state with no billing CTA.
-9. To unlock live speech, tell the user both requirements: an active Adam subscription, and their own ElevenLabs API key saved in the Adam dashboard (avatar Admin Console → AI settings → TTS API keys; keys come from `https://elevenlabs.io/app/settings/api-keys`). Speech stays `mode: "mock"` until both are in place. Templates never carry a provider key; every owner supplies their own.
+8. Explain that preview/trial speech is served by the platform's hosted free voice (Paradee — real audio, provider locked), claimed avatars follow trial/subscription entitlements, and an expired trial produces an inactive public widget state with no billing CTA.
+9. To unlock live speech, tell the user both requirements: an active Adam subscription, and their own ElevenLabs API key saved in the Adam dashboard (avatar Admin Console → AI settings → TTS API keys; keys come from `https://elevenlabs.io/app/settings/api-keys`). `speechMode` stays `"mock"` — served by the hosted free trial voice — until both are in place. Templates never carry a provider key; every owner supplies their own.
 10. If the avatar becomes inactive, direct the user to log in to Adam and reactivate it from the account/billing dashboard; do not change the embed IDs. `deactivate_installation`/`reactivate_installation` manage agent-disabled state only.
 
 ## Repeat the pending action (standing rule)
@@ -28,7 +28,7 @@ A rendering avatar is NOT a finished setup — the embed works before claim, so 
 When the flow ends — success or handoff — print this checklist verbatim, filling each line:
 
 - **Ownership:** registration `completed` — or the claim URL re-shown above if still pending
-- **Speech:** stays mock until BOTH an active subscription AND the owner's own ElevenLabs key (Admin Console → AI settings → TTS API keys)
+- **Speech:** stays on the hosted free trial voice (Paradee, `speechMode: "mock"`) until BOTH an active subscription AND the owner's own ElevenLabs key (Admin Console → AI settings → TTS API keys)
 - **Manage:** adam-speaks.com dashboard — reactivation, TTS keys, chat widget. Never re-embed for these.
 - **Saved IDs:** workspaceId / avatarId / installationId
 - **Origin:** embed only works on the exact registered origin — a new domain means a new registration
@@ -43,4 +43,4 @@ When the flow ends — success or handoff — print this checklist verbatim, fil
 6. Show the private `claimUrl` directly to the user in the trusted chat or terminal. `POST /v1/registrations/{id}/claim-url` reissues it if needed.
 7. `POST /v1/registrations/{id}/wait` or poll status. After Google sign-in, preserve the returned workspace, avatar, and installation IDs and confirm the permanent embed.
 8. `POST /v1/installations/{id}/verify` confirms the live embed.
-9. Explain bounded preview/mock behavior, trial expiry, inactive public state, and dashboard reactivation without re-embedding. For live speech, the user needs an active subscription plus their own ElevenLabs API key added in the avatar's Admin → AI settings.
+9. Explain bounded preview/trial-voice behavior, trial expiry, inactive public state, and dashboard reactivation without re-embedding. For live speech, the user needs an active subscription plus their own ElevenLabs API key added in the avatar's Admin → AI settings.

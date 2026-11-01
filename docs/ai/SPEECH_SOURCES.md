@@ -17,7 +17,7 @@ Content-Type: application/json
 { "text": "Hello in my own voice." }
 ```
 
-`200` → `{ "installationId", "speechMode", "sessionId", "commandId", "command": "speak", "status": "queued" }`. The server resolves the installation's live session, enforces entitlements and rate limits, and writes the command the avatar iframe already listens for. The iframe then synthesizes through the metered runtime speech route, plays the audio itself, and drives lip-sync from the provider's mouth cues. `409 SESSION_STALE` means no live iframe is connected — open the embedded page and retry. In `mock` workspaces the server substitutes its fixed preview line, so host-supplied text is never spoken billably.
+`200` → `{ "installationId", "speechMode", "sessionId", "commandId", "command": "speak", "status": "queued" }`. The server resolves the installation's live session, enforces entitlements and rate limits, and writes the command the avatar iframe already listens for. The iframe then synthesizes through the metered runtime speech route, plays the audio itself, and drives lip-sync from the provider's mouth cues. `409 SESSION_STALE` means no live iframe is connected — open the embedded page and retry. In `mock` (trial) workspaces the avatar speaks the host-supplied text through the platform's hosted free voice — the trial provider is locked server-side and the fixed preview line is only a fallback when that service is unavailable.
 
 The host holds the durable installation key, not the short-lived runtime token, so this is the supported host-side trigger. The equivalent runtime-token variant is `POST /v1/runtime-sessions/{sessionId}/avatar-speech`, which the embedded page can call directly.
 
@@ -46,7 +46,7 @@ Content-Type: application/json
 
 Live `/speech` currently returns `speech.accepted`, `speech.audio_started`, and `speech.completed` as synthesis lifecycle events before the caller plays the response. They do not confirm actual playback or iframe animation.
 
-Provisional workspaces return `mode: mock` and never call a billable provider. Live-mode entitlement currently also checks for a workspace provider credential or the owner's ElevenLabs key, in addition to subscription and lifecycle requirements. Selecting Chatterbox alone does not satisfy that check; see [claim and activation](./CLAIM_AND_ACTIVATION.md).
+Trial-tier workspaces — provisional (unclaimed) installs and claimed workspaces whose entitlements still resolve to mock speech (trialing or missing provider key) — return real synthesized audio through **Paradee**, the platform's hosted free voice, instead of the canned preview. The response reports `mode: "live"` whenever audio is returned; the entitlement's `speechMode` label stays `mock` until the workspace activates. The provider is locked server-side: requested or configured providers are ignored for trial workspaces, so a trial install cannot self-assign a billable provider. When the hosted voice isn't deployed or fails, these workspaces fall back to the old `mode: "mock"` preview response. Live-mode (non-trial) entitlement currently also checks for a workspace provider credential or the owner's ElevenLabs key, in addition to subscription and lifecycle requirements. Selecting Chatterbox or Paradee alone does not satisfy that check; see [claim and activation](./CLAIM_AND_ACTIVATION.md).
 
 ## Voice ID (live mode)
 
@@ -58,6 +58,8 @@ Provisional workspaces return `mode: mock` and never call a billable provider. L
 `400 SPEECH_INVALID` only fires when no voice can be resolved at all. Send an explicit `voiceId` (`{"text": "...", "voiceId": "..."}`, `AdamAvatar.speak(text, { voiceId })`, or `send_avatar_speech`) only to override the configured voice — and note that a provider credential may restrict voices to an allowlist, so the configured voice is the one guaranteed to be accepted. In `mock` mode the field is ignored, so preview installs work either way.
 
 When the avatar's `TTS_PROVIDER` is `chatterbox`, `voiceId` instead names a reference-clip stem on the owner's self-hosted sidecar (saved at `VOICE_MODEL_IDS.chatterbox`) and may be omitted entirely — the sidecar's default voice is used and no provider credential is required. The resolution order and `400 SPEECH_INVALID` above apply to the ElevenLabs path.
+
+When the avatar's `TTS_PROVIDER` is `paradee` — or the workspace is trial-tier, where Paradee is forced regardless of configuration — `voiceId` names one of the sidecar's four fixed voices (`af_heart`, `am_puck`, `bf_isabella`, `bm_fable`; saved at `VOICE_MODEL_IDS.paradee`) and may be omitted; unknown or ElevenLabs-UUID-shaped ids fall back to the sidecar default and no provider credential is required.
 
 ## Scene commands
 
