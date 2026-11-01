@@ -27,7 +27,7 @@ accepted → queued → started → audio_started → completed
                          ↘ failed
 ```
 
-Provisional workspaces return `mode: mock` and never call a billable provider. Claimed workspaces also stay in `mock` until the owner has an active subscription and has added their own ElevenLabs API key in the Adam dashboard (Admin → AI settings → TTS API keys); see [claim and activation](./CLAIM_AND_ACTIVATION.md).
+Provisional workspaces return `mode: mock` and never call a billable provider. Claimed workspaces also stay in `mock` until the owner has an active subscription and a live TTS provider — their own ElevenLabs API key in the Adam dashboard (Admin → AI settings → TTS API keys), or a self-hosted Chatterbox sidecar selected via `TTS_PROVIDER` on the runtime config; see [claim and activation](./CLAIM_AND_ACTIVATION.md).
 
 ## Voice ID (live mode)
 
@@ -37,6 +37,8 @@ Provisional workspaces return `mode: mock` and never call a billable provider. C
 2. The avatar document's `voiceId` field — MCP `get_avatar` / `list_avatars`.
 
 `400 SPEECH_INVALID` only fires when no voice can be resolved at all. Send an explicit `voiceId` (`{"text": "...", "voiceId": "..."}`, `AdamAvatar.speak(text, { voiceId })`, or `send_avatar_speech`) only to override the configured voice — and note that a provider credential may restrict voices to an allowlist, so the configured voice is the one guaranteed to be accepted. In `mock` mode the field is ignored, so preview installs work either way.
+
+When the avatar's `TTS_PROVIDER` is `chatterbox`, `voiceId` instead names a reference-clip stem on the owner's self-hosted sidecar (saved at `VOICE_MODEL_IDS.chatterbox`) and may be omitted entirely — the sidecar's default voice is used and no provider credential is required. The resolution order and `400 SPEECH_INVALID` above apply to the ElevenLabs path.
 
 ## Scene commands
 
