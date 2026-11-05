@@ -106,6 +106,12 @@ Returns `409 SESSION_STALE` when no live embed session exists for the installati
 | `setExpression` | `{ "name" }` — an expression preset name. |
 | `interrupt` | `{}` — stops current playback in the embed. |
 
+For `setExpression`, a name configured in the avatar's Studio emotion map
+uses that mapping (including its preset and tuning), even if an older saved
+expression has the same name. Unmapped names can still use saved expressions.
+An explicit expression holds for the avatar's configured hold duration and
+until active speech finishes.
+
 ### `speak` scene fields
 
 All fields are optional; send any subset. Unknown fields are dropped server-side.
