@@ -60,7 +60,7 @@ window.addEventListener('adam-widget-ready', e => {
 
 ## Shadow DOM and styling
 
-Widget chrome (the chat panel, transcript, composer) renders inside a **Shadow root** — host-page CSS cannot leak in by default, and the widget's styles cannot leak into your page. Themes are owner-configured (Admin → Chat Widget); the host page only controls the container. Owners can also hide individual chrome sections — text input, mic, transcript, and the latest-reply caption — under Admin → UI & Styles → Chat Appearance, down to a mic-only widget with no text responses. The bare avatar iframe is a plain child of `<adam-avatar>` — no shadow boundary — but its content runs on the Adam origin and is not styleable by design.
+Widget chrome (the chat panel, transcript, composer) renders inside a **Shadow root** — host-page CSS cannot leak in by default, and the widget's styles cannot leak into your page. Themes are owner-configured (Admin → Chat Widget); the host page only controls the container. Owners can also hide individual chrome sections — text input, mic, transcript, the latest-reply caption, and the panel header — under Admin → UI & Styles → Chat Appearance, down to a bare avatar panel with no text responses. The bare avatar iframe is a plain child of `<adam-avatar>` — no shadow boundary — but its content runs on the Adam origin and is not styleable by design.
 
 ## Session behavior
 
