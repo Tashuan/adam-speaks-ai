@@ -27,6 +27,84 @@ paths:
                       $ref: '#/components/schemas/AccountAvatar'
         '401':
           $ref: '#/components/responses/Error'
+  /v1/account/avatars/chat-prompt:
+    post:
+      summary: Overwrite an avatar's stored chat prompt sections
+      description: >-
+        Replaces `widget.chat.prompt` wholesale — unlike PATCH, which
+        deep-merges prompt sections — and clears the legacy single-string
+        `systemPrompt` so it cannot shadow the new sections. Two shapes:
+        `{draftId}` consumes a single-use prompt draft staged through
+        `POST /v1/installations/{installationId}/chat-prompt` (the Adam
+        Voice desktop handoff), or `{avatarId, prompt}` saves owner-supplied
+        sections directly. The avatar must belong to the caller either way.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/FirebaseAuth'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatPromptApplyRequest'
+      responses:
+        '200':
+          description: Updated account avatar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avatar:
+                    $ref: '#/components/schemas/AccountAvatar'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '410':
+          description: Draft expired — stage a new one
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /v1/account/avatars/chat-prompt-drafts/{draftId}:
+    get:
+      summary: Preview a staged chat-prompt draft
+      description: >-
+        Owner-only preview of a draft staged by an installation-key holder
+        (e.g. the Adam Voice desktop app). Non-owners get the same 404 as a
+        missing draft, so pending prompts are never revealed. Drafts expire
+        after 15 minutes and are deleted on apply.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/FirebaseAuth'
+        - name: draftId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Draft preview
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [draft]
+                properties:
+                  draft:
+                    $ref: '#/components/schemas/ChatPromptDraft'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+        '410':
+          description: Draft expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /v1/account/avatars/{avatarId}:
     get:
       summary: Read an owned account avatar
@@ -599,6 +677,49 @@ paths:
           $ref: '#/components/responses/Error'
         '429':
           $ref: '#/components/responses/Error'
+  /v1/installations/{installationId}/chat-prompt:
+    post:
+      summary: Stage a chat-prompt draft for owner review
+      description: >-
+        Two-step handoff used by the Adam Voice desktop app: an embed-key
+        holder stages structured prompt sections here, but they only become
+        the avatar's stored prompt after the signed-in owner applies them via
+        `POST /v1/account/avatars/chat-prompt` — a leaked embed key alone can
+        never rewrite the chat scenario. Same key/origin boundary as session
+        creation. Drafts expire after 15 minutes and are single-use.
+      parameters:
+        - $ref: '#/components/parameters/InstallationId'
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/InstallationKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [prompt]
+              properties:
+                prompt:
+                  $ref: '#/components/schemas/ChatPromptSections'
+      responses:
+        '201':
+          description: Staged draft — hand the draftId to the owner review page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [draftId, expiresAt]
+                properties:
+                  draftId: { type: string, description: 'Single-use draft id (ppd_…)' }
+                  expiresAt: { type: integer, description: 'Draft expiry, epoch milliseconds' }
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
   /v1/installations/{installationId}/command:
     post:
       summary: Send a scene command to the installation's live embed session
@@ -1029,6 +1150,39 @@ components:
         loadCap: { type: integer, description: 'Hard session ceiling; 0 = unlimited' }
         overageLoads: { type: integer }
         estimatedOverageCents: { type: integer }
+    ChatPromptSections:
+      type: object
+      description: >-
+        Structured chat prompt sections stored at `widget.chat.prompt`. The
+        server composes non-empty sections into the single system prompt each
+        chat provider receives; unknown keys are dropped. Character caps
+        mirror the admin console prompt builder.
+      properties:
+        persona: { type: string, maxLength: 800, description: 'Who the assistant is — name, role, background.' }
+        tone: { type: string, maxLength: 600, description: 'How it sounds: formality, warmth, humor, vocabulary.' }
+        knowledge: { type: string, maxLength: 6000, description: 'Facts, FAQs, product details, and policies.' }
+        style: { type: string, maxLength: 1000, description: 'Formatting and reply habits.' }
+        rules: { type: string, maxLength: 2000, description: 'Hard requirements and things to never do.' }
+        length: { type: string, maxLength: 300, description: 'How detailed each reply should be.' }
+        custom: { type: string, maxLength: 2000, description: 'Anything that does not fit the other sections.' }
+    ChatPromptDraft:
+      type: object
+      required: [draftId, avatarId, prompt]
+      properties:
+        draftId: { type: string }
+        avatarId: { type: string }
+        displayName: { type: string }
+        prompt:
+          $ref: '#/components/schemas/ChatPromptSections'
+        expiresAt: { type: integer, nullable: true, description: 'Draft expiry, epoch milliseconds' }
+    ChatPromptApplyRequest:
+      type: object
+      description: '{draftId} applies a staged draft; {avatarId, prompt} saves sections directly.'
+      properties:
+        draftId: { type: string, description: 'Single-use staged draft id (ppd_…).' }
+        avatarId: { type: string, description: 'Required with `prompt` when saving directly.' }
+        prompt:
+          $ref: '#/components/schemas/ChatPromptSections'
     AccountAvatar:
       type: object
       required: [avatarId, workspaceId, ownership, speechMode]
