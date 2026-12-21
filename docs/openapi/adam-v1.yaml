@@ -28,6 +28,47 @@ paths:
         '401':
           $ref: '#/components/responses/Error'
   /v1/account/avatars/chat-prompt:
+    get:
+      summary: Read an avatar's effective chat prompt sections
+      description: >-
+        Returns the sections exactly as the chat composer resolves them —
+        a saved `widget.chat.prompt` wins, a legacy `systemPrompt` string is
+        folded into sections, and a bare avatar gets the default persona +
+        response length. `installationId` lets integration clients (e.g. the
+        Adam Voice desktop app, which knows only its installation) target
+        the bound avatar; `avatarId` works for direct reads.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/FirebaseAuth'
+        - name: installationId
+          in: query
+          required: false
+          description: Resolve the avatar bound to this installation.
+          schema: { type: string }
+        - name: avatarId
+          in: query
+          required: false
+          description: Resolve the avatar directly; one of the two params is required.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Effective prompt sections
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [avatarId, prompt]
+                properties:
+                  avatarId: { type: string }
+                  displayName: { type: string }
+                  prompt:
+                    $ref: '#/components/schemas/ChatPromptSections'
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
     post:
       summary: Overwrite an avatar's stored chat prompt sections
       description: >-

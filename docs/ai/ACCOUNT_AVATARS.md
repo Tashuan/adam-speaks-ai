@@ -29,6 +29,7 @@ GET    /api/v1/account/avatars/{avatarId}
 GET    /api/v1/account/avatars/{avatarId}/usage
 PATCH  /api/v1/account/avatars/{avatarId}
 DELETE /api/v1/account/avatars/{avatarId}
+GET    /api/v1/account/avatars/chat-prompt
 POST   /api/v1/account/avatars/chat-prompt
 GET    /api/v1/account/avatars/chat-prompt-drafts/{draftId}
 ```
@@ -54,6 +55,8 @@ The update endpoint accepts avatar presentation/behavior fields, `planTier`, `mo
 The avatar's chat prompt is stored as structured sections (`widget.chat.prompt`): `persona`, `tone`, `knowledge`, `style`, `rules`, `length`, `custom`. The server composes non-empty sections into the single system prompt each provider receives; the prompt never appears in the embed.
 
 `POST /api/v1/account/avatars/chat-prompt` overwrites the stored sections — unlike PATCH, which deep-merges them — and clears the legacy `systemPrompt` string. It accepts either `{avatarId, prompt}` for a direct owner save, or `{draftId}` to apply a draft staged by an installation-key holder.
+
+`GET /api/v1/account/avatars/chat-prompt` on the same resource reads the *effective* sections — saved `prompt` wins, legacy `systemPrompt` folds into sections, and a bare avatar gets the default persona + response length. Pass `?installationId=` to resolve the bound avatar (the Adam Voice app's "Load prompt" flow) or `?avatarId=` directly.
 
 The draft path is the Adam Voice handoff: a desktop or agent client with the embed key calls `POST /api/v1/installations/{installationId}/chat-prompt` to stage `{prompt}`, then hands the returned `draftId` to the owner review page (`https://adam-speaks.com/adam-voice/prompt?nonce={draftId}`). The signed-in owner previews it via `GET /api/v1/account/avatars/chat-prompt-drafts/{draftId}` and applies it — a leaked embed key alone can never rewrite the chat scenario. Drafts expire after 15 minutes and are single-use.
 
